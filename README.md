@@ -1,6 +1,6 @@
 # RISH Backup Notes
 
-Версия 1.0.0
+Версия 1.0.1
 
 Небольшой мод для [RISH](https://github.com/Delo-Design/rish): заметка к каждому архиву резервной копии (`.sql.gz`, `.tar.gz`, `.sql`, `.gz`, `.zip`) прямо из Midnight Commander.
 
@@ -26,7 +26,7 @@
 
 ```bash
 workdir=$(mktemp -d) &&
-curl -fsSL https://github.com/artimiti/rish-backup-notes/archive/refs/tags/v1.0.0.tar.gz -o "$workdir/rbn.tar.gz" &&
+curl -fsSL https://github.com/artimiti/rish-backup-notes/archive/refs/tags/v1.0.1.tar.gz -o "$workdir/rbn.tar.gz" &&
 tar -xzf "$workdir/rbn.tar.gz" --strip-components=1 -C "$workdir" &&
 bash "$workdir/install.sh"
 ```
@@ -36,7 +36,7 @@ bash "$workdir/install.sh"
 ### B. Через Git
 
 ```bash
-git clone --depth 1 --branch v1.0.0 https://github.com/artimiti/rish-backup-notes.git
+git clone --depth 1 --branch v1.0.1 https://github.com/artimiti/rish-backup-notes.git
 cd rish-backup-notes
 bash install.sh
 ```
