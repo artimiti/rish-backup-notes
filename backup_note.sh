@@ -5,7 +5,14 @@ RED='\033[0;31m'
 YELLOW='\033[0;33m'
 WHITE='\033[0m'
 
-source /root/rish/windows.sh
+RISH_WINDOWS="/root/rish/windows.sh"
+if [[ ! -r "$RISH_WINDOWS" ]]; then
+  echo "Не найден ${RISH_WINDOWS}. Скрипт запускается из меню RISH."
+  exit 1
+fi
+
+# shellcheck source=/dev/null
+source "$RISH_WINDOWS"
 
 file_name="$1"
 directory="$2"
@@ -71,6 +78,10 @@ open_note_editor() {
 }
 
 view_note() {
+  if ! command -v mcview >/dev/null 2>&1; then
+    fail "Просмотрщик ${YELLOW}mcview${WHITE} не найден."
+  fi
+
   if ! note_exists; then
     echo -e "Для бэкапа ${YELLOW}${file_name}${WHITE} заметки нет."
     pause

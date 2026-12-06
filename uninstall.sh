@@ -1,24 +1,67 @@
 #!/usr/bin/env bash
-# Uninstall backup_note mod for RISH
-# Removes script and mc.menu block
-
+# Remove the "Заметка" (backup notes) mod for RISH.
+# Notes themselves (notes/*.txt) are never touched.
 set -euo pipefail
 umask 077
 
-# 1. Удаляем скрипт backup_note.sh
-rm -f /root/rish/scripts/backup_note.sh
-
-# 2. Удаляем блок "Заметка" из /etc/mc/mc.menu
+RISH_HOME="/root/rish"
+SCRIPTS_DIR="$RISH_HOME/scripts"
 MENU_FILE="/etc/mc/mc.menu"
+MENU_LOCAL="$RISH_HOME/templates/mc.menu.local"
+NOTE_SCRIPT="$SCRIPTS_DIR/backup_note.sh"
+UNINSTALL_SCRIPT="$SCRIPTS_DIR/uninstall.sh"
 
-# Если был сделан бэкап - восстановим
-if [[ -f "/etc/mc/mc.menu.bak" ]]; then
-    cp -- "/etc/mc/mc.menu.bak" "$MENU_FILE"
-fi
+die() { printf 'Удаление прервано: %s\n' "$*" >&2; exit 1; }
 
-# Удаляем строки с "Заметка" и строки с "bash /root/rish/scripts/backup_note.sh"
-# Ищем по нескольким вариантам, чтобы корректно удалить блок
-sed -i '/Заметка/d' "$MENU_FILE"
-sed -i '/bash \/root\/rish\/scripts\/backup_note.sh/d' "$MENU_FILE"
+[[ ${EUID:-$(id -u)} -eq 0 ]] || die "запустите удаление от root."
 
-printf 'Uninstalled.\nTo completely remove the block, edit /etc/mc/mc.menu manually and remove the lines:\n+ f \.gz$ | f \.sql$ | f \.zip$\nn  Заметкаn  bash /root/rish/scripts/backup_note.sh "%f" "%d"\n'
+TARGET_FILE="$(mktemp)"
+trap 'rm -f -- "$TARGET_FILE"' EXIT
+
+# Удалить пункт меню: строку запуска скрипта и её подпись «Заметка»,
+# затем схлопнуть оставшиеся пустые строки.
+remove_block() {
+  local file="$1"
+
+  [[ -f "$file" ]] || return 0
+  grep -q 'backup_note\.sh' "$file" || return 0
+
+  awk '
+    { line[NR] = $0 }
+    END {
+      for (i = 1; i <= NR; i++) {
+        if (line[i] ~ /backup_note\.sh/) {
+          drop[i] = 1
+          if (last) drop[last] = 1
+        }
+        if (line[i] !~ /^[[:space:]]*$/) last = i
+      }
+      n = 0
+      skip_blank = 0
+      for (i = 1; i <= NR; i++) {
+        if (drop[i]) { skip_blank = 1; continue }
+        if (skip_blank && line[i] ~ /^[[:space:]]*$/) continue
+        skip_blank = 0
+        out[++n] = line[i]
+      }
+      while (n > 0 && out[n] ~ /^[[:space:]]*$/) n--
+      for (i = 1; i <= n; i++) print out[i]
+    }
+  ' "$file" >"$TARGET_FILE"
+
+  cat -- "$TARGET_FILE" >"$file"
+  printf 'Пункт «Заметка» удалён из %s.\n' "$file"
+}
+
+remove_block "$MENU_FILE"
+remove_block "$MENU_LOCAL"
+
+rm -f -- "$NOTE_SCRIPT"
+
+printf 'Мод удалён. Резервная копия меню (если создавалась): %s.bak\n' "$MENU_FILE"
+printf 'Заметки в папках notes/ рядом с архивами сохранены.\n'
+
+# Скрипт удаления удаляет и сам себя — последним действием.
+[[ -f "$UNINSTALL_SCRIPT" ]] && rm -f -- "$UNINSTALL_SCRIPT"
+
+exit 0

@@ -1,73 +1,89 @@
 # RISH Backup Notes
 
-A small mod for [RISH](https://github.com/Delo-Design/rish) that lets you attach a text note to every backup archive (`.sql.gz`, `.tar.gz`, `.sql`, `.gz`, `.zip`) from Midnight Commander.
+Версия 1.0.0
 
-## What it does
+Небольшой мод для [RISH](https://github.com/Delo-Design/rish): заметка к каждому архиву резервной копии (`.sql.gz`, `.tar.gz`, `.sql`, `.gz`, `.zip`) прямо из Midnight Commander.
 
-- Adds a **Заметка** (Note) entry to the MC menu for backup files.
-- The note is stored in a `notes/` folder next to the archive, named after the archive without its extension (e.g. `site_2026-08-14.sql.gz` → `notes/site_2026-08-14.txt`).
-- Note and archive are linked **only by file name** (not inode, not content, not date).
+## Что делает
 
-## Requirements
+- Добавляет пункт **Заметка** в меню Midnight Commander (F2).
+- Заметка хранится в папке `notes/` рядом с архивом и называется по имени архива без расширения: `site_2026-08-14.sql.gz` → `notes/site_2026-08-14.txt`.
+- Заметка и архив связаны **только по имени файла** — не по inode, не по содержимому и не по дате. Если переименовать архив, заметку нужно переименовать вручную.
 
-- RISH 2.x with the standard layout (`/root/rish/windows.sh`, `/root/rish/scripts/`).
-- Midnight Commander (`mc`, `mcedit`, `mcview`).
-- Run the installer as **root**.
+## Требования
 
-No additional packages are needed.
+- RISH 2.x со штатной структурой (`/root/rish/windows.sh`, `/root/rish/scripts/`, `/etc/mc/mc.menu`).
+- Midnight Commander (`mc`, `mcedit`, `mcview`) — входит в состав RISH.
+- Запуск установки от **root**.
 
-## Installation
+Дополнительные пакеты не нужны.
 
-### A. From archive without Git (recommended)
+## Установка
+
+### A. Из архива без Git (рекомендуется)
+
+Одна команда от root; подходит и для первой установки, и для обновления:
 
 ```bash
-curl -fsSL https://github.com/<your-profile>/rish-backup-notes/archive/refs/tags/v1.0.0.tar.gz -o /tmp/rbn.tar.gz &&
-mkdir -p /tmp/rbn &&
-tar -xzf /tmp/rbn.tar.gz --strip-components=1 -C /tmp/rbn &&
-bash /tmp/rbn/install.sh
+workdir=$(mktemp -d) &&
+curl -fsSL https://github.com/artimiti/rish-backup-notes/archive/refs/tags/v1.0.0.tar.gz -o "$workdir/rbn.tar.gz" &&
+tar -xzf "$workdir/rbn.tar.gz" --strip-components=1 -C "$workdir" &&
+bash "$workdir/install.sh"
 ```
 
-### B. Via Git
+Если `curl` на сервере недоступен, скачайте архив релиза в браузере, перенесите на сервер и выполните `bash install.sh` из распакованной папки.
+
+### B. Через Git
 
 ```bash
-git clone --depth 1 --branch v1.0.0 https://github.com/<your-profile>/rish-backup-notes.git
+git clone --depth 1 --branch v1.0.0 https://github.com/artimiti/rish-backup-notes.git
 cd rish-backup-notes
 bash install.sh
 ```
 
-The installer:
+Оба способа дают одинаковый результат: установщик берёт файлы из своего каталога, поэтому запускать его можно из любого текущего каталога.
 
-- copies `backup_note.sh` to `/root/rish/scripts/backup_note.sh` and makes it executable;
-- adds the **Заметка** block to `/etc/mc/mc.menu` right after the **Архивировать** block (with a `.bak` backup).
+Установщик:
 
-Restart Midnight Commander after installation.
+- копирует `backup_note.sh` и `uninstall.sh` в `/root/rish/scripts/`;
+- добавляет пункт **Заметка** в `/etc/mc/mc.menu` сразу после пункта **Архивы и импорт БД** (перед изменением создаётся `/etc/mc/mc.menu.bak`);
+- дописывает тот же пункт в `/root/rish/templates/mc.menu.local` — этот файл RISH добавляет к меню при переустановке, поэтому пункт не теряется;
+- повторный запуск безопасен: скрипты обновляются, пункт меню не дублируется.
 
-## Usage
+После установки перезапустите Midnight Commander.
 
-1. In Midnight Commander, place the cursor on a backup file (`.sql.gz`, `.tar.gz`, `.sql`, `.gz`, `.zip`).
-2. Press `F2` (or the menu key) and choose **Заметка**.
-3. Choose **Создать заметку** / **Смотреть заметку** / **Редактировать заметку** / **Удалить заметку**.
+## Использование
 
-The note is stored at:
+1. В Midnight Commander встаньте на файл резервной копии.
+2. Нажмите `F2` и выберите **Заметка** (горячая клавиша `n`).
+3. Выберите **Создать заметку** / **Смотреть заметку** / **Редактировать заметку** / **Удалить заметку**.
+
+Пункт меню виден всегда; если курсор стоит не на архиве, скрипт сообщит, что заметки можно создавать только для архивов.
+
+Заметка сохраняется в:
 
 ```
-<directory of archive>/notes/<archive-name-without-extension>.txt
+<каталог архива>/notes/<имя архива без расширения>.txt
 ```
 
-Notes are **not touched** by the mod itself and survive archive deletion.
+Заметки мод не изменяет и не удаляет: они остаются даже после удаления самого архива.
 
-## Uninstall
+## Обновление
 
-Run as root:
+Повторите команду установки из раздела A или `git pull` и `bash install.sh` для варианта B. Существующие заметки не затрагиваются.
+
+## Удаление
+
+От root:
 
 ```bash
 bash /root/rish/scripts/uninstall.sh
 ```
 
-(or remove the block from `/etc/mc/mc.menu` and delete `/root/rish/scripts/backup_note.sh`).
+Скрипт удаляет пункт меню из `/etc/mc/mc.menu` и `/root/rish/templates/mc.menu.local`, удаляет `backup_note.sh` и сам себя. Папки `notes/` и файлы `.txt` **не удаляются**.
 
-The `notes/` folders and `.txt` files are **not removed**.
+Если после удаления нужно вернуть меню ровно в исходное состояние, можно скопировать резервную копию: `cp /etc/mc/mc.menu.bak /etc/mc/mc.menu`.
 
-## License
+## Лицензия
 
 MIT
