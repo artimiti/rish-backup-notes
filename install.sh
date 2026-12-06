@@ -37,30 +37,48 @@ printf '%s\n' \
   '  bash /root/rish/scripts/backup_note.sh "%f" "%d"' \
   '' >"$BLOCK_FILE"
 
-# Вставить блок после пункта "Архивы и импорт БД" (после его пустой строки).
-# Если пункт не найден — дописать в конец файла.
-add_block() {
+# Убрать ранее добавленный блок: строку запуска, её подпись и опустевшие
+# пустые строки. Нужно, чтобы при обновлении переставить пункт в конец.
+drop_block() {
   local file="$1"
 
-  awk -v blockfile="$BLOCK_FILE" '
+  awk '
     { line[NR] = $0 }
-    (anchor == 0) && (/Архивы и импорт/ || /archive\.sh/) { anchor = NR }
     END {
-      start = NR + 1
-      if (anchor > 0) {
-        for (i = anchor + 1; i <= NR; i++) {
-          if (line[i] ~ /^[[:space:]]*$/) { start = i + 1; break }
-        }
-      }
       for (i = 1; i <= NR; i++) {
-        if (i == start) { while ((getline l < blockfile) > 0) print l }
-        print line[i]
+        if (line[i] ~ /backup_note\.sh/) {
+          drop[i] = 1
+          if (last) drop[last] = 1
+        }
+        if (line[i] !~ /^[[:space:]]*$/) last = i
       }
-      if (start > NR) { while ((getline l < blockfile) > 0) print l }
+      n = 0
+      skip_blank = 0
+      for (i = 1; i <= NR; i++) {
+        if (drop[i]) { skip_blank = 1; continue }
+        if (skip_blank && line[i] ~ /^[[:space:]]*$/) continue
+        skip_blank = 0
+        out[++n] = line[i]
+      }
+      while (n > 0 && out[n] ~ /^[[:space:]]*$/) n--
+      for (i = 1; i <= n; i++) print out[i]
     }
   ' "$file" >"$TARGET_FILE"
 
   cat -- "$TARGET_FILE" >"$file"
+}
+
+# Дописать блок в самый конец файла, отделив его пустой строкой.
+append_block() {
+  local file="$1"
+
+  if [[ -s "$file" && -n "$(tail -c 1 -- "$file")" ]]; then
+    printf '\n' >>"$file"
+  fi
+  if [[ -s "$file" && -n "$(tail -n 1 -- "$file")" ]]; then
+    printf '\n' >>"$file"
+  fi
+  cat -- "$BLOCK_FILE" >>"$file"
 }
 
 # 2. Резервная копия живого меню (один раз, не перезаписывается)
@@ -68,28 +86,23 @@ if [[ ! -f "$MENU_FILE.bak" ]]; then
   cp -p -- "$MENU_FILE" "$MENU_FILE.bak"
 fi
 
-# 3. Живое меню Midnight Commander
+# 3. Живое меню Midnight Commander: пункт всегда последним.
 if grep -q 'backup_note\.sh' "$MENU_FILE"; then
-  printf 'Пункт «Заметка» уже есть в %s — меню не изменено.\n' "$MENU_FILE"
-else
-  add_block "$MENU_FILE"
-  grep -q 'backup_note\.sh' "$MENU_FILE" ||
-    die "не удалось добавить пункт в ${MENU_FILE}. Восстановите файл из ${MENU_FILE}.bak."
+  drop_block "$MENU_FILE"
 fi
+append_block "$MENU_FILE"
+grep -q 'backup_note\.sh' "$MENU_FILE" ||
+  die "не удалось добавить пункт в ${MENU_FILE}. Восстановите файл из ${MENU_FILE}.bak."
+printf 'Пункт «Заметка» добавлен в конец %s.\n' "$MENU_FILE"
 
 # 4. Шаблон локальных пунктов RISH: он дописывается к mc.menu при
 #    переустановке/обновлении RISH, поэтому пункт не потеряется.
 if [[ -f "$MENU_LOCAL" ]]; then
   if grep -q 'backup_note\.sh' "$MENU_LOCAL"; then
-    printf 'Пункт «Заметка» уже есть в %s — файл не изменен.\n' "$MENU_LOCAL"
-  else
-    if [[ -s "$MENU_LOCAL" && -n "$(tail -c 1 -- "$MENU_LOCAL")" ]]; then
-      printf '\n' >>"$MENU_LOCAL"
-    fi
-    printf '\n' >>"$MENU_LOCAL"
-    cat -- "$BLOCK_FILE" >>"$MENU_LOCAL"
-    printf 'Пункт «Заметка» добавлен в %s (сохранится при обновлении RISH).\n' "$MENU_LOCAL"
+    drop_block "$MENU_LOCAL"
   fi
+  append_block "$MENU_LOCAL"
+  printf 'Пункт «Заметка» добавлен в конец %s (сохранится при обновлении RISH).\n' "$MENU_LOCAL"
 else
   printf 'Предупреждение: %s не найден. При переустановке RISH пункт в mc.menu может исчезнуть.\n' "$MENU_LOCAL" >&2
 fi
