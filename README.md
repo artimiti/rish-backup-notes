@@ -1,6 +1,6 @@
 # RISH Backup Notes
 
-Версия 1.0.2
+Версия 1.0.3
 
 Небольшой мод для [RISH](https://github.com/Delo-Design/rish): заметка к каждому архиву резервной копии (`.sql.gz`, `.tar.gz`, `.sql`, `.gz`, `.zip`) прямо из Midnight Commander.
 
@@ -26,7 +26,7 @@
 
 ```bash
 workdir=$(mktemp -d) &&
-curl -fsSL https://github.com/artimiti/rish-backup-notes/archive/refs/tags/v1.0.2.tar.gz -o "$workdir/rbn.tar.gz" &&
+curl -fsSL https://github.com/artimiti/rish-backup-notes/archive/refs/tags/v1.0.3.tar.gz -o "$workdir/rbn.tar.gz" &&
 tar -xzf "$workdir/rbn.tar.gz" --strip-components=1 -C "$workdir" &&
 bash "$workdir/install.sh"
 ```
@@ -36,7 +36,7 @@ bash "$workdir/install.sh"
 ### B. Через Git
 
 ```bash
-git clone --depth 1 --branch v1.0.2 https://github.com/artimiti/rish-backup-notes.git
+git clone --depth 1 --branch v1.0.3 https://github.com/artimiti/rish-backup-notes.git
 cd rish-backup-notes
 bash install.sh
 ```
@@ -45,7 +45,7 @@ bash install.sh
 
 Установщик:
 
-- копирует `backup_note.sh` и `uninstall.sh` в `/root/rish/scripts/`;
+- копирует `backup_note.sh` и `uninstall.sh` в `/root/rish/scripts/` (скрипт удаления — `/root/rish/scripts/uninstall_backup_notes.sh`, чтобы не конфликтовать с другими модами; устаревший общий `uninstall.sh` прежних версий удаляется);
 - добавляет пункт **Заметка** в конец `/etc/mc/mc.menu` (перед изменением создаётся `/etc/mc/mc.menu.bak`);
 - дописывает тот же пункт в конец `/root/rish/templates/mc.menu.local` — этот файл RISH добавляет к меню при переустановке, поэтому пункт не теряется;
 - повторный запуск безопасен: скрипты обновляются, пункт меню не дублируется и остаётся последним (если он стоял выше, установщик переставит его вниз).
@@ -77,7 +77,7 @@ bash install.sh
 От root:
 
 ```bash
-bash /root/rish/scripts/uninstall.sh
+bash /root/rish/scripts/uninstall_backup_notes.sh
 ```
 
 Скрипт удаляет пункт меню из `/etc/mc/mc.menu` и `/root/rish/templates/mc.menu.local`, удаляет `backup_note.sh` и сам себя. Папки `notes/` и файлы `.txt` **не удаляются**.

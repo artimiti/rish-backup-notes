@@ -9,7 +9,7 @@ SCRIPTS_DIR="$RISH_HOME/scripts"
 MENU_FILE="/etc/mc/mc.menu"
 MENU_LOCAL="$RISH_HOME/templates/mc.menu.local"
 NOTE_SCRIPT="$SCRIPTS_DIR/backup_note.sh"
-UNINSTALL_SCRIPT="$SCRIPTS_DIR/uninstall.sh"
+UNINSTALL_SCRIPT="$SCRIPTS_DIR/uninstall_backup_notes.sh"
 
 die() { printf 'Удаление прервано: %s\n' "$*" >&2; exit 1; }
 

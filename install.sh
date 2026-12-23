@@ -11,7 +11,7 @@ SCRIPTS_DIR="$RISH_HOME/scripts"
 MENU_FILE="/etc/mc/mc.menu"
 MENU_LOCAL="$RISH_HOME/templates/mc.menu.local"
 NOTE_SCRIPT="$SCRIPTS_DIR/backup_note.sh"
-UNINSTALL_SCRIPT="$SCRIPTS_DIR/uninstall.sh"
+UNINSTALL_SCRIPT="$SCRIPTS_DIR/uninstall_backup_notes.sh"
 
 die() { printf 'Установка прервана: %s\n' "$*" >&2; exit 1; }
 
@@ -26,6 +26,11 @@ command -v mcedit >/dev/null 2>&1 ||
 install -m 700 -- "$SRC_DIR/backup_note.sh" "$NOTE_SCRIPT"
 if [[ -f "$SRC_DIR/uninstall.sh" ]]; then
   install -m 700 -- "$SRC_DIR/uninstall.sh" "$UNINSTALL_SCRIPT"
+fi
+# Удалить устаревший общий uninstall.sh предыдущих версий мода (только свой).
+if [[ -f "$SCRIPTS_DIR/uninstall.sh" ]] &&
+  grep -q 'Remove the "Заметка" (backup notes) mod for RISH' "$SCRIPTS_DIR/uninstall.sh"; then
+  rm -f -- "$SCRIPTS_DIR/uninstall.sh"
 fi
 
 BLOCK_FILE="$(mktemp)"
@@ -110,4 +115,4 @@ fi
 printf '\nГотово.\n'
 printf 'В Midnight Commander встаньте на архив (.sql.gz, .tar.gz, .sql, .gz, .zip) и нажмите F2 → «Заметка».\n'
 printf 'Заметки хранятся в папке notes/ рядом с архивом.\n'
-printf 'Удаление: bash /root/rish/scripts/uninstall.sh\n'
+printf 'Удаление: bash /root/rish/scripts/uninstall_backup_notes.sh\n'
